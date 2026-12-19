@@ -1,0 +1,11 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>SO-101 手眼标定实验结果</title>
+<style>body{max-width:760px;margin:30px auto;color:#122037;font:16px/1.65 "Microsoft YaHei",sans-serif}h1{font-size:27px}h2{font-size:20px;color:#00695d;margin:14px 0 4px}p{margin:6px 0}img{width:100%;display:block;margin:12px auto} @page{size:A4;margin:15mm}@media print{body{margin:0;font-size:14px}img{width:85%}}</style>
+<h1>SO-101 手眼标定实验结果</h1>
+<p>相机固定在机械臂末端，标定板与基座保持不动。对 15 组姿态，分别用关节反馈和正运动学求末端位姿，用棋盘格角点和 solvePnP 求标定板相对相机的位姿，再用 OpenCV 的 PARK 方法求解手眼矩阵。</p>
+<h2>程序运行截图</h2>
+<img src="程序运行截图.png" alt="solve.py 实际标准输出，包含相机到末端的四阶齐次变换矩阵">
+<h2>如何理解矩阵</h2>
+<p>截图中的 <b>ᴱT<sub>C</sub></b> 表示相机坐标系 C 在末端坐标系 E（gripper_frame_link）中的位姿。用列向量表示时，同一点的坐标满足 <b>p<sub>E</sub> = R p<sub>C</sub> + t</b>，两边长度单位均为米。</p>
+<p><b>平移。</b>最后一列的前三项是相机光心在末端坐标系中的坐标。换算成毫米，光心沿末端 X、Y、Z 轴分别偏移 −84.67、+16.14、−64.49 mm，距末端原点约 <b>10.77 cm</b>。</p>
+<p><b>旋转。</b>左上角 3×3 矩阵的三列依次表示相机 X、Y、Z 轴在末端坐标系中的方向。第三列为 (0.59463, −0.01854, 0.80378)，说明镜头光轴主要指向末端的 +Z 和 +X 方向。末行 [0, 0, 0, 1] 用于齐次坐标变换。</p>
+<p><b>一致性。</b>15 组姿态下，棋盘格原点在基座坐标系中的估计标准差分别为 1.77、1.54、2.34 mm。尚无独立实测坐标，无法判断各轴绝对误差是否在 5 cm 以内。</p></html>

@@ -1,0 +1,130 @@
+{
+  "format": "scs215_raw_ranges_v1",
+  "session_file": "D:\\enbodied\\so101_calibration\\ranges_session_20261019_185559_000642.json",
+  "urdf_sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c",
+  "model": "SCS215",
+  "ready_for_motion": false,
+  "joints": {
+    "shoulder_pan": {
+      "id": 1,
+      "raw_observed_min": 86,
+      "raw_observed_max": 812,
+      "repeat_endpoint_A": [
+        88,
+        87
+      ],
+      "repeat_endpoint_B": [
+        811,
+        810
+      ],
+      "margin_raw_units": 10,
+      "safe_raw_min": 98,
+      "safe_raw_max": 800,
+      "sampling_checks_passed": true,
+      "collision_checked": false,
+      "angle_mapping_verified": false,
+      "user_confirmed_boundaries": true
+    },
+    "shoulder_lift": {
+      "id": 2,
+      "raw_observed_min": 318,
+      "raw_observed_max": 892,
+      "repeat_endpoint_A": [
+        320,
+        320
+      ],
+      "repeat_endpoint_B": [
+        890,
+        890
+      ],
+      "margin_raw_units": 10,
+      "safe_raw_min": 330,
+      "safe_raw_max": 880,
+      "sampling_checks_passed": true,
+      "collision_checked": false,
+      "angle_mapping_verified": false,
+      "user_confirmed_boundaries": true
+    },
+    "elbow_flex": {
+      "id": 3,
+      "raw_observed_min": 41,
+      "raw_observed_max": 633,
+      "repeat_endpoint_A": [
+        43,
+        42
+      ],
+      "repeat_endpoint_B": [
+        633,
+        633
+      ],
+      "margin_raw_units": 10,
+      "safe_raw_min": 53,
+      "safe_raw_max": 623,
+      "sampling_checks_passed": true,
+      "collision_checked": false,
+      "angle_mapping_verified": false,
+      "user_confirmed_boundaries": true
+    },
+    "wrist_flex": {
+      "id": 4,
+      "raw_observed_min": 0,
+      "raw_observed_max": 466,
+      "repeat_endpoint_A": [
+        8,
+        9
+      ],
+      "repeat_endpoint_B": [
+        466,
+        465
+      ],
+      "margin_raw_units": 10,
+      "safe_raw_min": 19,
+      "safe_raw_max": 455,
+      "sampling_checks_passed": true,
+      "collision_checked": false,
+      "angle_mapping_verified": false,
+      "user_confirmed_boundaries": true
+    },
+    "wrist_roll": {
+      "id": 5,
+      "raw_observed_min": 651,
+      "raw_observed_max": 1022,
+      "repeat_endpoint_A": [
+        653,
+        655
+      ],
+      "repeat_endpoint_B": [
+        1022,
+        1022
+      ],
+      "margin_raw_units": 10,
+      "safe_raw_min": 665,
+      "safe_raw_max": 1012,
+      "sampling_checks_passed": true,
+      "collision_checked": false,
+      "angle_mapping_verified": false,
+      "user_confirmed_boundaries": true
+    },
+    "gripper": {
+      "id": 6,
+      "raw_observed_min": 0,
+      "raw_observed_max": 242,
+      "repeat_endpoint_A": [
+        0,
+        0
+      ],
+      "repeat_endpoint_B": [
+        240,
+        239
+      ],
+      "margin_raw_units": 10,
+      "safe_raw_min": 10,
+      "safe_raw_max": 229,
+      "sampling_checks_passed": true,
+      "collision_checked": false,
+      "angle_mapping_verified": false,
+      "user_confirmed_boundaries": true
+    }
+  },
+  "incomplete_ids": []
+}

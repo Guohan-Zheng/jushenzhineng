@@ -1,0 +1,123 @@
+{
+  "recorded_at": "2026-10-19T10:45:01.215229+00:00",
+  "purpose": "多关节手动方向测试前基准；不是新的零位",
+  "port": "COM3",
+  "baud": 1000000,
+  "joints": {
+    "shoulder_pan": {
+      "id": 1,
+      "samples": [
+        523,
+        523,
+        523,
+        523,
+        523,
+        523,
+        523,
+        523,
+        523
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 523,
+      "spread": 0,
+      "stable": true
+    },
+    "shoulder_lift": {
+      "id": 2,
+      "samples": [
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 664,
+      "spread": 0,
+      "stable": true
+    },
+    "elbow_flex": {
+      "id": 3,
+      "samples": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 317,
+      "spread": 0,
+      "stable": true
+    },
+    "wrist_flex": {
+      "id": 4,
+      "samples": [
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 247,
+      "spread": 0,
+      "stable": true
+    },
+    "wrist_roll": {
+      "id": 5,
+      "samples": [
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 904,
+      "spread": 0,
+      "stable": true
+    },
+    "gripper": {
+      "id": 6,
+      "samples": [
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 29,
+      "spread": 0,
+      "stable": true
+    }
+  },
+  "all_stable": true
+}

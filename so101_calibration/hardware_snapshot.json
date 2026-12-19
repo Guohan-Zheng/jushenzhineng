@@ -1,0 +1,81 @@
+{
+  "recorded_at": "2026-10-19T10:29:52.133757+00:00",
+  "port": "COM3",
+  "baud": 1000000,
+  "urdf_sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c",
+  "note": "只读启动快照；不是零位标定，不含已确认角度",
+  "joints": {
+    "shoulder_pan": {
+      "id": 1,
+      "model_number": 1315,
+      "raw_samples": [
+        432,
+        432,
+        432
+      ],
+      "torque_enabled": 0,
+      "angle_deg": null,
+      "zero_verified": false
+    },
+    "shoulder_lift": {
+      "id": 2,
+      "model_number": 1315,
+      "raw_samples": [
+        270,
+        270,
+        270
+      ],
+      "torque_enabled": 0,
+      "angle_deg": null,
+      "zero_verified": false
+    },
+    "elbow_flex": {
+      "id": 3,
+      "model_number": 1315,
+      "raw_samples": [
+        606,
+        606,
+        606
+      ],
+      "torque_enabled": 0,
+      "angle_deg": null,
+      "zero_verified": false
+    },
+    "wrist_flex": {
+      "id": 4,
+      "model_number": 1315,
+      "raw_samples": [
+        500,
+        500,
+        500
+      ],
+      "torque_enabled": 0,
+      "angle_deg": null,
+      "zero_verified": false
+    },
+    "wrist_roll": {
+      "id": 5,
+      "model_number": 1315,
+      "raw_samples": [
+        889,
+        889,
+        889
+      ],
+      "torque_enabled": 0,
+      "angle_deg": null,
+      "zero_verified": false
+    },
+    "gripper": {
+      "id": 6,
+      "model_number": 1315,
+      "raw_samples": [
+        36,
+        36,
+        36
+      ],
+      "torque_enabled": 0,
+      "angle_deg": null,
+      "zero_verified": false
+    }
+  }
+}

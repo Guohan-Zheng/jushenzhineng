@@ -1,0 +1,30 @@
+{
+  "recorded_at": "2026-10-19T10:40:53.349533+00:00",
+  "id": 1,
+  "joint": "shoulder_pan",
+  "port": "COM3",
+  "baud": 1000000,
+  "zero_raw": 431,
+  "raw_samples": [
+    523,
+    523,
+    523,
+    523,
+    523,
+    523,
+    523,
+    523,
+    523
+  ],
+  "raw_median": 523,
+  "raw_delta": 92,
+  "stable": true,
+  "torque_at_start": 0,
+  "torque_at_end": 0,
+  "user_motion": "从上往下看顺时针转动；按当前URDF基准作为关节角正方向",
+  "direction": 1,
+  "direction_valid": true,
+  "angle_deg": null,
+  "degrees_per_step": null,
+  "note": "方向依据用户报告的转动方向；未测转角，不能据此确定角度比例；大于512的变化不自动展开"
+}

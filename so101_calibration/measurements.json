@@ -1,0 +1,146 @@
+{
+  "format": "scs215_measurements_v1",
+  "model": "SCS215",
+  "urdf_sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c",
+  "points": [
+    {
+      "id": 1,
+      "raw": 431,
+      "samples": [
+        431,
+        431,
+        431,
+        431,
+        431,
+        431,
+        431,
+        432,
+        432
+      ],
+      "angle_deg": 0,
+      "role": "fit",
+      "note": "用户声明已摆好零姿态，未独立核对与URDF零位的关系",
+      "physical_pose_verified": false,
+      "reference_file": "zero_reference_20261019_183822_868276.json",
+      "port": "COM3",
+      "baud": 1000000,
+      "at": "2026-10-19T10:38:22.170534+00:00"
+    },
+    {
+      "id": 2,
+      "raw": 664,
+      "samples": [
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664
+      ],
+      "angle_deg": 0,
+      "role": "fit",
+      "note": "用户声明已摆好零姿态，未独立核对与URDF零位的关系",
+      "physical_pose_verified": false,
+      "reference_file": "zero_reference_20261019_183822_868276.json",
+      "port": "COM3",
+      "baud": 1000000,
+      "at": "2026-10-19T10:38:22.170534+00:00"
+    },
+    {
+      "id": 3,
+      "raw": 317,
+      "samples": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "angle_deg": 0,
+      "role": "fit",
+      "note": "用户声明已摆好零姿态，未独立核对与URDF零位的关系",
+      "physical_pose_verified": false,
+      "reference_file": "zero_reference_20261019_183822_868276.json",
+      "port": "COM3",
+      "baud": 1000000,
+      "at": "2026-10-19T10:38:22.170534+00:00"
+    },
+    {
+      "id": 4,
+      "raw": 247,
+      "samples": [
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247
+      ],
+      "angle_deg": 0,
+      "role": "fit",
+      "note": "用户声明已摆好零姿态，未独立核对与URDF零位的关系",
+      "physical_pose_verified": false,
+      "reference_file": "zero_reference_20261019_183822_868276.json",
+      "port": "COM3",
+      "baud": 1000000,
+      "at": "2026-10-19T10:38:22.170534+00:00"
+    },
+    {
+      "id": 5,
+      "raw": 904,
+      "samples": [
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904
+      ],
+      "angle_deg": 0,
+      "role": "fit",
+      "note": "用户声明已摆好零姿态，未独立核对与URDF零位的关系",
+      "physical_pose_verified": false,
+      "reference_file": "zero_reference_20261019_183822_868276.json",
+      "port": "COM3",
+      "baud": 1000000,
+      "at": "2026-10-19T10:38:22.170534+00:00"
+    },
+    {
+      "id": 6,
+      "raw": 29,
+      "samples": [
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "angle_deg": 0,
+      "role": "fit",
+      "note": "用户声明已摆好零姿态，未独立核对与URDF零位的关系",
+      "physical_pose_verified": false,
+      "reference_file": "zero_reference_20261019_183822_868276.json",
+      "port": "COM3",
+      "baud": 1000000,
+      "at": "2026-10-19T10:38:22.170534+00:00"
+    }
+  ],
+  "ranges": []
+}

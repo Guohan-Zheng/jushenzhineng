@@ -1,0 +1,2 @@
+# Calibration checks the SHA-256 digest of the original URDF bytes.
+*.urdf -text

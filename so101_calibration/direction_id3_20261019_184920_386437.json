@@ -1,0 +1,29 @@
+{
+  "recorded_at": "2026-10-19T10:49:20.386234+00:00",
+  "id": 3,
+  "joint": "elbow_flex",
+  "port": "COM3",
+  "baud": 1000000,
+  "before_file": "direction_batch_after_20261019_184643_819225.json",
+  "raw_before": 322,
+  "raw_samples": [
+    389,
+    389,
+    388,
+    388,
+    389,
+    389,
+    389,
+    389,
+    389
+  ],
+  "raw_after": 389,
+  "raw_delta": 67,
+  "stable": true,
+  "torque_at_start": 0,
+  "torque_at_end": 0,
+  "user_motion": "小臂相对大臂进一步向下转动，按此前模型参考作为角度正方向",
+  "urdf_direction_candidate": 1,
+  "physical_pose_verified": false,
+  "degrees_per_step": null
+}
