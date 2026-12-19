@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+logs/
+# 本目录是自包含的交付包，相机标定是运行必需数据，不继承上层仓库的 *.npz 忽略规则。
+!04_相机标定/
+!04_相机标定/camera_calibration.npz

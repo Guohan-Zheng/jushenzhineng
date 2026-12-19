@@ -1,0 +1,137 @@
+{
+  "recorded_at": "2026-10-19T10:38:22.170534+00:00",
+  "port": "COM3",
+  "baud": 1000000,
+  "reference": "用户声明当前为零姿态；与URDF绝对零位的对应关系尚未独立验证",
+  "physical_pose_verified": false,
+  "joints": {
+    "shoulder_pan": {
+      "id": 1,
+      "model_number": 1315,
+      "raw_samples": [
+        431,
+        431,
+        431,
+        431,
+        431,
+        431,
+        431,
+        432,
+        432
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 431,
+      "spread": 1,
+      "stable": true,
+      "declared_angle_deg": 0
+    },
+    "shoulder_lift": {
+      "id": 2,
+      "model_number": 1315,
+      "raw_samples": [
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664,
+        664
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 664,
+      "spread": 0,
+      "stable": true,
+      "declared_angle_deg": 0
+    },
+    "elbow_flex": {
+      "id": 3,
+      "model_number": 1315,
+      "raw_samples": [
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317,
+        317
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 317,
+      "spread": 0,
+      "stable": true,
+      "declared_angle_deg": 0
+    },
+    "wrist_flex": {
+      "id": 4,
+      "model_number": 1315,
+      "raw_samples": [
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247,
+        247
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 247,
+      "spread": 0,
+      "stable": true,
+      "declared_angle_deg": 0
+    },
+    "wrist_roll": {
+      "id": 5,
+      "model_number": 1315,
+      "raw_samples": [
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904,
+        904
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 904,
+      "spread": 0,
+      "stable": true,
+      "declared_angle_deg": 0
+    },
+    "gripper": {
+      "id": 6,
+      "model_number": 1315,
+      "raw_samples": [
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29,
+        29
+      ],
+      "torque_at_start": 0,
+      "torque_at_end": 0,
+      "raw_median": 29,
+      "spread": 0,
+      "stable": true,
+      "declared_angle_deg": 0
+    }
+  },
+  "all_stable": true,
+  "urdf_sha256": "3a65d2d35e68a8d2f0c2cc176d19b884506543c93ba72980145b80abe276022c"
+}
