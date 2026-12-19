@@ -230,16 +230,11 @@ def execute_synchronized_move(ctl, moves, record, *, monitor_arm=True):
     active = set(ids)
     best = {sid: 0 for sid in ids}
     started = time.monotonic()
-    # 有预载保持偏置的轴在起步前可能暂时离原保持目标较远。此时先等新指令
-    # 真正开始变化，再启动该轴的“无进展”计时，避免慢速同步起步被误判停滞。
-    motion_started = {}
-    progress = {}
-    for move in moves:
-        sid = move.sid
-        tolerance = 6 if sid == 3 else 3
-        ready = abs(move.command - int(move.start)) <= tolerance
-        motion_started[sid] = ready
-        progress[sid] = started if ready else None
+    # 有预载保持偏置的轴在起步前可能暂时离原保持目标较远，反馈抖动也会被
+    # 误当成“已前进”。等到控制器真的发出不同于原保持目标的指令时，才开始
+    # 该轴的“无进展”计时；总超时仍然从同步运动开始计。
+    motion_started = {sid: False for sid in ids}
+    progress = {sid: None for sid in ids}
     sent = False
     stable = 0
     start = last = started
@@ -269,11 +264,13 @@ def execute_synchronized_move(ctl, moves, record, *, monitor_arm=True):
                 if advance < best[sid] - 3 or (actual - move.goal) * move.direction > 3:
                     raise ValueError(f"{sid}号反向移动或越过目标")
                 outputs[sid] = move.step(elapsed, now - last, actual)
-                tolerance = 6 if sid == 3 else 3
-                if not motion_started[sid] and (outputs[sid] != move.command or advance > best[sid]):
+                # 原保持偏置是已知的带载静差，不应被当成新增的跟踪落后。
+                tolerance = max(6 if sid == 3 else 3, abs(move.bias))
+                if not motion_started[sid] and outputs[sid] != move.command:
                     motion_started[sid] = True
                     progress[sid] = now
-                if advance > best[sid] or abs(move.command - actual) <= tolerance:
+                if (advance > best[sid] or abs(move.command - actual) <= tolerance or
+                        outputs[sid] != move.command):
                     progress[sid] = now
                 best[sid] = max(best[sid], advance)
                 if (motion_started[sid] and progress[sid] is not None and
