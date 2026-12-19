@@ -1,10 +1,16 @@
 """单次末端运动：默认只读规划；--execute 才保持、等待稳定、重新规划并执行。"""
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import argparse
 from datetime import datetime,timedelta,timezone
-import sys
 import time
 import numpy as np
-from 舵机角度标定 import LOG_DIR,save_json,stamp
+from so101_control.paths import MOTION_LOG as LOG_DIR
+from so101_control.reference import save_json,stamp
 from so101_control.calibration import load_calibration
 from so101_control.kinematics import Kinematics
 from so101_control.hardware import Controller,Stopped

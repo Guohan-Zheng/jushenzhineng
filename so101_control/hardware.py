@@ -1,8 +1,8 @@
 """SCS215协议1位置控制。只写目标位置和1字节扭矩开关；不写EEPROM。"""
 import time
 import numpy as np
-from 舵机通信检测 import Bus
-from 舵机角度标定 import checked_read
+from .communication import Bus
+from .reference import checked_read
 
 
 class Stopped(Exception):

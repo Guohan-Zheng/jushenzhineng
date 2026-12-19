@@ -9,12 +9,12 @@
 
 ============================ 三个用法 ============================
 1) 体检（最常用）
-       python 机械臂编号.py --check
+       python 01_舵机基础控制/机械臂编号.py --check
    扫描全部 0~253 号，报告：六个关节是否都在、位置是多少、有没有重号、
    有没有"有字节回来但回包不成帧"的号（那是两个舵机同号抢答的特征）。
 
 2) 逐个编号（新机械臂，或者编号被弄乱之后 —— 不用拆机械臂）
-       python 机械臂编号.py --one-by-one
+       python 01_舵机基础控制/机械臂编号.py --one-by-one
    规则只有一条：**总线上永远只能有一个 1 号舵机**（出厂舵机都是 1 号）。
    所以每接上一个新的，就立刻把它改成别的号，再接下一个。
    推荐从离适配器最远的关节开始，往基座方向接，编号 = 它在链上的位置：
@@ -25,8 +25,8 @@
    这样链上第 1 个就是 1 号、第 2 个是 2 号……正好和关节号对上。
 
 3) 批量改号（编号互不相同，想整体换一套号）
-       python 机械臂编号.py 1:11 2:12 3:13
-       python 机械臂编号.py                # 不加参数就逐个问你
+       python 01_舵机基础控制/机械臂编号.py 1:11 2:12 3:13
+       python 01_舵机基础控制/机械臂编号.py                # 不加参数只检查
    会自动排好顺序，避免中途出现重号（必要时用临时号 240 过渡）。
 """
 
@@ -226,13 +226,13 @@ def check(ser):
     extra = [i for i in present if i not in JOINT_IDS]
     if not missing and not extra:
         print(f"\n✓ 六个关节 1~6 都在，编号互不相同 —— 可以直接去校准了：")
-        print("    python 机械臂校准.py")
+        print("    python 03_机械臂标定/舵机角度标定.py inspect")
     else:
         if missing:
             print(f"\n✗ 缺这些编号：{missing}")
         if extra:
             print(f"✗ 多出这些编号：{extra}（不在 1~6 里）")
-        print("  新舵机出厂都是 1 号，需要逐个编号：python 机械臂编号.py --one-by-one")
+        print("  新舵机出厂都是 1 号，需要逐个编号：python 01_舵机基础控制/机械臂编号.py --one-by-one")
     return present, suspicious
 
 
@@ -350,7 +350,7 @@ def main():
         if "--check" in sys.argv or len(sys.argv) == 1:
             present, suspicious = check(ser)
             if len(sys.argv) == 1:
-                print("（想改编号：python 机械臂编号.py 1:11 2:12，"
+                print("（想改编号：python 01_舵机基础控制/机械臂编号.py 1:11 2:12，"
                       "或 --one-by-one 逐个编号）")
             return 0
 

@@ -1,7 +1,7 @@
 # Local environments, third-party checkout and generated files
 /lerobot_env/
 /lerobot/
-/日志和缓存/
+/logs/
 venv/
 .venv/
 env/
@@ -39,9 +39,9 @@ credentials*.json
 *.local
 
 # Captures, large datasets, models and archives
-/handeye_samples/
-/handeye_fixed/*.png
-/手眼标定/程序运行截图.png
+/05_手眼标定/原始采集数据/
+/05_手眼标定/标定数据/handeye_fixed/*.png
+/05_手眼标定/标定报告/程序运行截图.png
 datasets/
 checkpoints/
 outputs/
@@ -58,7 +58,7 @@ outputs/
 *.h5
 *.npy
 *.npz
-!/camera_calibration.npz
+!/04_相机标定/camera_calibration.npz
 *.zip
 *.7z
 *.tar

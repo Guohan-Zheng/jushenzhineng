@@ -1,11 +1,17 @@
 """SO101/SCS215键盘末端直线控制，默认仿真。W/S前后，A/D左右，R/F上下。"""
-import argparse
 import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import argparse
 import time
 import numpy as np
 
-from 舵机角度标定 import LOG_DIR, NAMES, save_json
-from 测量关节和夹爪范围 import Keys
+from so101_control.paths import MOTION_LOG as LOG_DIR
+from so101_control.reference import NAMES, save_json
+from so101_control.console import Keys
 from so101_control.calibration import load_calibration
 from so101_control.kinematics import Kinematics
 from so101_control.hardware import Stopped

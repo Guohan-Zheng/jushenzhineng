@@ -1,8 +1,17 @@
 """Read-only ArUco servo planner. Run with lerobot_env."""
-from handeye import cv, np, json, root, pose, cal, kin, T, rotation, Controller
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import json
+from so101_control.paths import FIXED
+from so101_control.vision import cv, np, pose, cal, kin, T, rotation
+from so101_control.hardware import Controller
 import argparse
 
-X = np.array(json.loads((root/'handeye_fixed/handeye_result.json').read_text())['E_T_C_m'])
+X = np.array(json.loads((FIXED/'handeye_result.json').read_text())['E_T_C_m'])
 dictionary = cv.aruco.getPredefinedDictionary(cv.aruco.DICT_4X4_50)
 detector = cv.aruco.ArucoDetector(dictionary)
 directions = dict(left=(-1,0,0), right=(1,0,0), up=(0,-1,0),
@@ -78,7 +87,7 @@ if __name__=='__main__':
         finally:
             cam.release()
     else:
-        raw=np.array(json.loads(sorted((root/'handeye_fixed').glob('[0-9]*.json'))[-1].read_text())['raw'])
+        raw=np.array(json.loads(sorted(FIXED.glob('[0-9]*.json'))[-1].read_text())['raw'])
         code=cv.aruco.generateImageMarker(dictionary,args.id,100)
         img=np.full((480,640),255,np.uint8)
         assert decide(img,args.id)[0]=='stop'
@@ -88,4 +97,3 @@ if __name__=='__main__':
             img[y-50:y+50,x-50:x+50]=code
             assert decide(img,args.id)[0]==name
             print(name,plan(raw,name))
-

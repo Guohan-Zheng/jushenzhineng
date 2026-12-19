@@ -4,37 +4,21 @@
 仅对指定关节写Goal_Position、Running_Time和Running_Speed，
 不改PID、扭矩上限、EEPROM或其他关节目标。
 """
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 import argparse
 from datetime import datetime,timedelta,timezone
-import math
-import sys
 import time
 import numpy as np
-from 舵机角度标定 import LOG_DIR,checked_read,save_json,stamp
+from so101_control.paths import SERVO_LOG as LOG_DIR
+from so101_control.reference import checked_read,save_json,stamp
 from so101_control.calibration import load_calibration
 from so101_control.hardware import Controller
-
-
-def goal_for(start,degrees,direction,scale,low,high):
-    if direction not in ('cw','ccw') or not math.isfinite(degrees) or not 0<degrees<=90:
-        raise ValueError('方向使用cw/ccw，角度在0~90度之间')
-    ticks=int(round(degrees/scale))
-    goal=int(start)+(ticks if direction=='cw' else -ticks)
-    if not low<=goal<=high:
-        raise ValueError(f'目标{goal}超出允许范围{low}~{high}')
-    return goal
-
-
-def tracking_guard(actual,command,start,goal,low,high):
-    if not low<=actual<=high:
-        raise ValueError(f'实际位置{actual}越界')
-    if abs(actual-command)>12:
-        raise ValueError(f'单关节跟踪滞后超过12单位：目标{command}，实际{actual}')
-    direction=1 if goal>start else -1
-    if (actual-start)*direction < -12:
-        raise ValueError('实际移动方向与目标相反')
-    if (actual-goal)*direction > 3:
-        raise ValueError('实际位置超过最终目标3个单位')
+from so101_control.servo import goal_for
 
 
 def main():

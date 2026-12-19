@@ -1,10 +1,10 @@
 from dataclasses import dataclass
 import hashlib
 import json
-from pathlib import Path
 import numpy as np
 
-from 舵机角度标定 import ROOT, URDF, NAMES, limits
+from .paths import CALIBRATION_DIR, URDF
+from .reference import NAMES, limits
 
 
 @dataclass
@@ -42,7 +42,7 @@ class Calibration:
 
 
 def load_calibration(degrees_per_unit=300/1024):
-    folder = ROOT/"so101_calibration"
+    folder = CALIBRATION_DIR
     zero_files = sorted(folder.glob("zero_reference_*.json"))
     range_files = sorted(folder.glob("ranges_session_*_result.json"))
     if not zero_files or not range_files:

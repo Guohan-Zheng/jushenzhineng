@@ -15,7 +15,7 @@
 
 ```powershell
 cd D:\enbodied
-.\lerobot_env\Scripts\python.exe .\键盘控制机械臂.py
+.\lerobot_env\Scripts\python.exe .\02_机械臂运动控制\键盘控制机械臂.py
 ```
 
 默认不打开串口、不控制机械臂。仿真从保存的零姿态开始：
@@ -35,19 +35,19 @@ cd D:\enbodied
 例如离线计算向上50mm：
 
 ```powershell
-.\lerobot_env\Scripts\python.exe .\键盘控制机械臂.py --plan z 50
+.\lerobot_env\Scripts\python.exe .\02_机械臂运动控制\键盘控制机械臂.py --plan z 50
 ```
 
-离线路径保存为 `日志和缓存/运行日志/last_ik_plan.json`。可指定六个原始位置作为仿真初值：
+离线路径保存为 `logs/motion/last_ik_plan.json`。可指定六个原始位置作为仿真初值：
 
 ```powershell
-.\lerobot_env\Scripts\python.exe .\键盘控制机械臂.py --from-raw 431 664 317 247 904 29 --plan x 50
+.\lerobot_env\Scripts\python.exe .\02_机械臂运动控制\键盘控制机械臂.py --from-raw 431 664 317 247 904 29 --plan x 50
 ```
 
 ## 再检查真机当前姿态（只读）
 
 ```powershell
-.\lerobot_env\Scripts\python.exe .\键盘控制机械臂.py --read-only
+.\lerobot_env\Scripts\python.exe .\02_机械臂运动控制\键盘控制机械臂.py --read-only
 ```
 
 若仍停在刚才测量的极端端点，位置可能落在软件余量之外，程序会明确打印哪个关节越界。
@@ -56,7 +56,7 @@ cd D:\enbodied
 ## 真机键盘控制
 
 ```powershell
-.\lerobot_env\Scripts\python.exe .\键盘控制机械臂.py --real --step-mm 3
+.\lerobot_env\Scripts\python.exe .\02_机械臂运动控制\键盘控制机械臂.py --real --step-mm 3
 ```
 
 启动先读实际位置，不自动上力；托稳并确认当前位置后按 **H**。
@@ -87,9 +87,9 @@ cd D:\enbodied
 
 ```powershell
 # 只读当前位置并规划，不上力或发送目标
-.\lerobot_env\Scripts\python.exe .\机械臂末端移动.py --axis z --mm 50
+.\lerobot_env\Scripts\python.exe .\02_机械臂运动控制\机械臂末端移动.py --axis z --mm 50
 # 按保持、稳定、重新规划的流程执行
-.\lerobot_env\Scripts\python.exe .\机械臂末端移动.py --axis z --mm 50 --execute
+.\lerobot_env\Scripts\python.exe .\02_机械臂运动控制\机械臂末端移动.py --axis z --mm 50 --execute
 ```
 
 2026-10-19的新流程重试结果：保持后重新规划成功，50个路径点全部有解。

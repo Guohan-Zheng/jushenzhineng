@@ -6,7 +6,8 @@ from dataclasses import dataclass
 import math
 import xml.etree.ElementTree as ET
 import numpy as np
-from 舵机角度标定 import URDF, NAMES, rpy_matrix
+from .paths import URDF
+from .reference import NAMES, rpy_matrix
 
 
 def rotation(axis, angle):

@@ -1,23 +1,25 @@
-r"""六关节交互式只读行程测量。PowerShell: .\lerobot_env\Scripts\python.exe .\测量关节和夹爪范围.py"""
+r"""六关节交互式只读行程测量。PowerShell: .\lerobot_env\Scripts\python.exe .\03_机械臂标定\测量关节和夹爪范围.py"""
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 import argparse
 from datetime import datetime, timedelta, timezone
 import hashlib
 import json
-from pathlib import Path
-import sys
 import time
 
-from 舵机角度标定 import (NAMES, ROOT, URDF, checked_read,
+from so101_control.console import Keys, StopMeasurement
+from so101_control.paths import CALIBRATION_DIR as FOLDER, URDF
+from so101_control.reference import (NAMES, checked_read,
                              read_position, save_json, stable_position, stamp)
 
 LABELS = ("底座左右转", "大臂", "小臂", "腕部俯仰", "腕部自转", "夹爪开合")
-FOLDER = ROOT / "so101_calibration"
 
-
-class StopMeasurement(Exception):
-    pass
 
 
 class SkipJoint(Exception):
@@ -26,26 +28,6 @@ class SkipJoint(Exception):
 
 class RedoJoint(Exception):
     pass
-
-
-class Keys:
-    """Windows 终端单键输入；不启动后台读取线程。"""
-    def __init__(self):
-        if sys.platform != "win32" or not sys.stdin.isatty():
-            raise ValueError("请在本机 PowerShell/Windows终端交互运行，不要通过管道输入")
-        import msvcrt
-        self.keyboard = msvcrt
-
-    def poll(self):
-        if not self.keyboard.kbhit():
-            return None
-        key = self.keyboard.getwch()
-        if key in ("\x00", "\xe0"):
-            self.keyboard.getwch()
-            return None
-        if key == "\x03":
-            raise StopMeasurement()
-        return key.lower()
 
 
 def summarize(attempt, margin):
@@ -259,7 +241,7 @@ def main():
         if k in ("\r", "\n"):
             break
         time.sleep(.05)
-    from 舵机通信检测 import Bus
+    from so101_control.communication import Bus
     bus = Bus(args.port, args.baud)
     wizard = Wizard(bus, keys, session, path, args)
     try:
