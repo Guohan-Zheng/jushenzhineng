@@ -1,3 +1,7 @@
+"""固定角度旋转的共享轨迹、重力前馈和位置 PID。"""
+import xml.etree.ElementTree as ET
+from .kinematics import Kinematics, rotation
+from .paths import URDF
 import math
 import time
 import numpy as np
@@ -5,28 +9,12 @@ from .reference import checked_read
 
 
 CONTROL_PERIOD = 0.1
-MAX_TRACKING_ERROR = 20
-GOAL_TOLERANCE = 4
 
 
 def quintic(u):
     """零起止速度、零起止加速度的平滑时间曲线。"""
     u = min(1.0, max(0.0, u))
     return 10*u**3 - 15*u**4 + 6*u**5
-
-
-def check_measured_ranges(raw, calibration):
-    """Use user-confirmed measured raw endpoints as the arm's active range limits."""
-    values = np.asarray(raw, dtype=float)
-    if values.shape != (6,) or not np.all(np.isfinite(values)):
-        raise ValueError("必须读取到六个有效位置")
-    bad = np.flatnonzero((values < calibration.raw_low) | (values > calibration.raw_high))
-    if len(bad):
-        details = "; ".join(
-            f"{i+1}号={values[i]:g}，允许{calibration.raw_low[i]:g}~{calibration.raw_high[i]:g}"
-            for i in bad)
-        raise ValueError("当前位置超出用户确认的实测端点：" + details)
-    return calibration.angles(values)
 
 
 def packet_position(ctl, sid, position, duration_ms=150):
@@ -41,96 +29,169 @@ def packet_position(ctl, sid, position, duration_ms=150):
         raise ValueError(f"目标/时间/速度读回不符：{actual} != {expected}")
 
 
-def pi_step(reference, actual, integral, dt, previous, goal):
-    """上抬方向的外环，单位为舵机刻度和秒。只补偿有限的跟踪滞后。"""
-    error = reference - actual
-    if not 0 < dt <= .5 or abs(previous-actual) > MAX_TRACKING_ERROR:
-        raise ValueError("采样超时或跟踪误差过大")
-    candidate = max(-10., min(0., integral + .45*error*dt))
-    # 避免在输出受限时继续积累负误差。
-    floor = max(goal-10, previous-4, actual-MAX_TRACKING_ERROR)
-    if floor > previous:
-        raise ValueError("无法保持单向运动")
-    if reference + .2*error + candidate < floor and error < 0:
-        candidate = integral
-    correction = max(-10., min(0., .2*error + candidate))
-    return min(previous, max(floor, round(reference+correction))), candidate
-
-
-def run_pi(ctl, calibration, raw, goal, low, high, duration, record):
-    start = int(raw[2])
-    previous = checked_read(ctl.bus, 3, 42, 2)
-    if not 0 <= start-previous <= 12 or previous <= goal:
-        raise ValueError("初始保持目标不适合单向轨迹")
-    integral = float(previous-start)
-    record.update(initial_command=previous, kp=.2, ki=.45, compensation_limit=10)
-    begin = last = progress_time = time.monotonic()
-    best = start
-    settled = 0
-    while True:
-        time.sleep(CONTROL_PERIOD)
-        current = ctl.read_raw()
-        calibration.check_raw(current)
-        actual = int(current[2])
-        if any(checked_read(ctl.bus, j, 40, 1) != 1 for j in range(1, 6)):
-            raise ValueError("关节未保持上力")
-        voltage = checked_read(ctl.bus, 3, 62, 1)
-        temp = checked_read(ctl.bus, 3, 63, 1)
-        load = checked_read(ctl.bus, 3, 60, 2)
-        now = time.monotonic()
-        elapsed = now-begin
-        u = min(1., elapsed/duration)
-        reference = start + (goal-start)*quintic(u)
-        sample = dict(elapsed_s=round(elapsed, 3), reference=reference,
-                      previous=previous, raw=current.tolist(), voltage=voltage/10,
-                      temperature=temp, load_raw=load)
-        record["samples"].append(sample)
-        if not 60 <= voltage <= 84 or temp >= 40:
-            raise ValueError("电压或温度超出测试范围")
-        if max(abs((current-raw)[[0,1,3,4,5]])) > 5:
-            raise ValueError("其他关节发生偏移")
-        if not low <= actual <= high or actual > best+3 or actual < goal-3:
-            raise ValueError("位置越界、回落或越过终点")
-        if actual < best or actual-previous < 12:
-            progress_time = now
-        best = min(best, actual)
-        if now-progress_time > 1.5 or elapsed > duration+3:
-            raise ValueError("持续无进展或轨迹超时")
-        command, integral = pi_step(reference, actual, integral, now-last, previous, goal)
-        last = now
-        if actual <= goal+1:
-            command = previous
-        sample.update(command=command, integral=integral)
-        target = current.copy()
-        target[2] = command
-        calibration.check_raw(target)
-        if not low <= command <= high:
-            raise ValueError("补偿目标越界")
-        if command != previous:
-            ctl._write(3, 42, int(command), 2)
-            previous = command
-        settled = settled+1 if u >= 1 and abs(actual-goal) <= 2 and command == sample["previous"] else 0
-        if settled >= 6:
-            return
-
-
 def goal_for(start,degrees,direction,scale,low,high):
     if direction not in ('cw','ccw') or not math.isfinite(degrees) or not 0<degrees<=90:
         raise ValueError('方向使用cw/ccw，角度在0~90度之间')
     ticks=int(round(degrees/scale))
+    if ticks == 0:
+        raise ValueError("角度小于可执行刻度")
     goal=int(start)+(ticks if direction=='cw' else -ticks)
     if not low<=goal<=high:
         raise ValueError(f'目标{goal}超出允许范围{low}~{high}')
     return goal
 
 
-def tracking_guard(actual,command,start,goal,low,high):
-    if not low<=actual<=high:
-        raise ValueError(f'实际位置{actual}越界')
-    if abs(actual-command)>12:
-        raise ValueError(f'单关节跟踪滞后超过12单位：目标{command}，实际{actual}')
-    direction=1 if goal>start else -1
-    if (actual-start)*direction < -12:
-        raise ValueError('实际移动方向与目标相反')
-    if (actual-goal)*direction > 3:
-        raise ValueError('实际位置超过最终目标3个单位')
+def gravity_model(cal, raw, index, bias):
+    """由保持偏置标定力矩比例。无可靠力矩基准时只保留原偏置。"""
+    if not bias:
+        return lambda x: 0.
+    kin = Kinematics(cal)
+    model = ET.parse(URDF)
+    names = ("shoulder_link", "upper_arm_link", "lower_arm_link", "wrist_link", "gripper_link")
+    bodies = {}
+    for i in range(index, 5):
+        link = model.find(f"link[@name='{names[i]}']/inertial")
+        mass = float(link.find("mass").get("value"))
+        center = np.fromstring(link.find("origin").get("xyz"), sep=" ")
+        bodies[i] = center, np.array([0., 0., -9.81 * mass])
+
+    def torque(x):
+        pose = np.array(raw, dtype=float)
+        pose[index] = x
+        q = cal.check_raw(pose)
+        p, rot = np.zeros(3), np.eye(3)
+        moment = 0.
+        for xyz, r, axis, i in kin.chain:
+            p = p + rot @ xyz
+            rot = rot @ r
+            if i == index:
+                origin, direction = p, rot @ axis
+            if i is not None:
+                rot = rot @ rotation(axis, q[i])
+            if i in bodies:
+                center, force = bodies[i]
+                moment += np.cross(p + rot @ center - origin, force) @ direction
+        return float(moment)
+
+    initial = torque(raw[index])
+    if abs(initial) < .01:
+        return lambda x: float(bias)
+    return lambda x: float(bias * np.clip(torque(x) / initial, -1., 1.))
+
+
+class SmoothMove:
+    """固定物理终点，每次动作独立初始化速度、保持偏置和积分。"""
+    def __init__(self, cal, raw, sid, goal, previous, low, high, duration):
+        if sid not in range(1, 6):
+            raise ValueError("只支持1~5号旋转关节")
+        cal.check_raw(raw)
+        self.sid = sid
+        self.raw = np.array(raw, dtype=int)
+        self.start = int(raw[sid-1])
+        self.goal = goal
+        self.command = previous
+        self.bias = previous - self.start
+        self.direction = 1 if goal > self.start else -1
+        self.limit = 10 if sid == 3 else 3
+        self.max_lag = 20 if sid == 3 else 12
+        if abs(self.bias) > self.max_lag:
+            raise ValueError("原保持指令与当前位置偏差过大")
+        if not all(low <= v <= high for v in (previous, self.start, goal)):
+            raise ValueError("关节起点、保持指令或目标超出可用范围")
+        self.low, self.high = low, high
+        self.duration = max(duration, abs(goal-self.start)*15/51)
+        self.ff = gravity_model(cal, raw, sid-1, self.bias)
+        self.velocity = self.integral = 0.
+        self.last = self.start
+
+    def step(self, elapsed, dt, actual):
+        if not 0 < dt < .5:
+            raise ValueError("反馈采样超时")
+        if abs(actual-self.command) > self.max_lag:
+            raise ValueError("跟踪误差过大")
+        ref = self.start + (self.goal-self.start)*quintic(elapsed/self.duration)
+        self.velocity += dt/(.2+dt)*((actual-self.last)/dt-self.velocity)
+        self.last = actual
+        error = ref-actual
+        ff = self.ff(ref)
+        lag = abs(actual-self.command)
+        if abs(error)>1 and lag<self.max_lag and (self.sid==3 or abs(self.velocity)<3):
+            candidate = self.integral + .45*error*dt
+            if self.sid == 3:
+                self.integral = self.direction*float(np.clip(self.direction*candidate, 0, self.limit))
+            else:
+                self.integral = float(np.clip(candidate, -self.limit, self.limit))
+        correction = .2*error + self.integral - .025*self.velocity
+        u = ref + ff + np.clip(correction, -self.limit, self.limit)
+        if elapsed >= self.duration and abs(actual-self.goal) <= 1:
+            return self.command
+        lower = max(self.low, self.command-1, actual-self.max_lag)
+        upper = min(self.high, self.command+1, actual+self.max_lag)
+        return int(np.clip(round(u), lower, upper))
+
+
+def health(ctl, sid):
+    voltage = checked_read(ctl.bus, sid, 62, 1)
+    temp = checked_read(ctl.bus, sid, 63, 1)
+    if not 60 <= voltage <= 84 or temp >= 40:
+        raise ValueError(f"{sid}号电压或温度异常：{voltage/10}V，{temp}°C")
+
+
+def execute_move(ctl, move, record):
+    """调用者负责上力。异常时仅对当前轴尝试恢复带载保持。"""
+    sid = move.sid
+    i = sid-1
+    best = stable = 0
+    sent = False
+    start = last = progress = time.monotonic()
+    try:
+        while True:
+            time.sleep(CONTROL_PERIOD)
+            raw = ctl.read_raw()
+            ctl.calibration.check_raw(raw)
+            if np.max(np.abs(np.delete(raw-move.raw, i))) > 4:
+                raise ValueError("其他关节发生偏移")
+            if checked_read(ctl.bus, sid, 40, 1) != 1:
+                raise ValueError("关节意外卸力")
+            health(ctl, sid)
+            now = time.monotonic()
+            elapsed = now-start
+            actual = int(raw[i])
+            advance = (actual-move.start)*move.direction
+            if advance < best-3 or (actual-move.goal)*move.direction > 3:
+                raise ValueError("反向移动或越过目标")
+            if advance > best or abs(move.command-actual) <= (6 if sid==3 else 3):
+                progress = now
+            best = max(best, advance)
+            if now-progress > 3 and abs(actual-move.goal)>2:
+                raise ValueError("持续无进展")
+            if elapsed > move.duration+6:
+                raise ValueError("运动超时")
+            command = move.step(elapsed, now-last, actual)
+            last = now
+            record["samples"].append(dict(elapsed_s=round(elapsed, 4), raw=raw.tolist(),
+                                          command=command, integral=move.integral))
+            if command != move.command:
+                sent = True
+                packet_position(ctl, sid, command)
+                move.command = command
+                stable = 0
+            elif elapsed >= move.duration and abs(actual-move.goal)<=2 and advance>0:
+                stable += 1
+                if stable >= 12 and np.ptp([s["raw"][i] for s in record["samples"][-12:]])<=1:
+                    return
+            else:
+                stable = 0
+    except (Exception, KeyboardInterrupt):
+        if sent:
+            try:
+                actual = checked_read(ctl.bus, sid, 56, 2)
+                hold = actual + move.bias
+                if not move.low <= hold <= move.high:
+                    raise ValueError("保持位置超出限位")
+                packet_position(ctl, sid, hold)
+                record["stop_hold"] = hold
+            except (OSError, ValueError) as exc:
+                record["hold_error"] = str(exc)
+                print("保持失败", exc)
+        raise
