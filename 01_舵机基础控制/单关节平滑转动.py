@@ -15,7 +15,7 @@ from so101_control.paths import SERVO_LOG as LOG_DIR
 from so101_control.reference import checked_read, save_json, stamp
 from so101_control.calibration import load_calibration
 from so101_control.hardware import Controller
-from so101_control.servo import SmoothMove, execute_move, goal_for, health, packet_position
+from so101_control.servo import joint_limits, SmoothMove, execute_move, goal_for, health, packet_position
 
 
 def main(*, segmented=False):
@@ -54,10 +54,7 @@ def main(*, segmented=False):
         start = int(raw[i])
         if checked_read(ctl.bus, sid, 18, 1) != 0:
             raise ValueError("Phase非0，不能使用默认方向")
-        angles = np.array([c.lower[i], c.upper[i]])
-        endpoints = c.zeros[i] + np.rad2deg(angles)/c.degrees_per_unit/c.directions[i]
-        low = max(checked_read(ctl.bus, sid, 9, 2), int(c.raw_low[i]), math.ceil(min(endpoints)-1e-8))
-        high = min(checked_read(ctl.bus, sid, 11, 2), int(c.raw_high[i]), math.floor(max(endpoints)+1e-8))
+        low, high = joint_limits(ctl, sid)
         goal = goal_for(start, args.degrees, args.direction, c.degrees_per_unit, low, high)
         torque = checked_read(ctl.bus, sid, 40, 1)
         if torque not in (0, 1) or (args.execute and (segmented or args.pi) and not torque):

@@ -41,6 +41,16 @@ def goal_for(start,degrees,direction,scale,low,high):
     return goal
 
 
+def joint_limits(ctl, sid):
+    """硬件、实测与URDF限位的整数交集。"""
+    c, i = ctl.calibration, sid-1
+    angles = np.array([c.lower[i], c.upper[i]])
+    endpoints = c.zeros[i] + np.rad2deg(angles)/c.degrees_per_unit/c.directions[i]
+    low = max(checked_read(ctl.bus, sid, 9, 2), int(c.raw_low[i]), math.ceil(min(endpoints)-1e-8))
+    high = min(checked_read(ctl.bus, sid, 11, 2), int(c.raw_high[i]), math.floor(max(endpoints)+1e-8))
+    return low, high
+
+
 def gravity_model(cal, raw, index, bias):
     """由保持偏置标定力矩比例。无可靠力矩基准时只保留原偏置。"""
     if not bias:
@@ -137,7 +147,7 @@ def health(ctl, sid):
         raise ValueError(f"{sid}号电压或温度异常：{voltage/10}V，{temp}°C")
 
 
-def execute_move(ctl, move, record):
+def execute_move(ctl, move, record, *, monitor_arm=False):
     """调用者负责上力。异常时仅对当前轴尝试恢复带载保持。"""
     sid = move.sid
     i = sid-1
@@ -151,8 +161,9 @@ def execute_move(ctl, move, record):
             ctl.calibration.check_raw(raw)
             if np.max(np.abs(np.delete(raw-move.raw, i))) > 4:
                 raise ValueError("其他关节发生偏移")
-            if checked_read(ctl.bus, sid, 40, 1) != 1:
-                raise ValueError("关节意外卸力")
+            for motor in (range(1, 6) if monitor_arm else (sid,)):
+                if checked_read(ctl.bus, motor, 40, 1) != 1:
+                    raise ValueError(f"{motor}号关节意外卸力")
             health(ctl, sid)
             now = time.monotonic()
             elapsed = now-start

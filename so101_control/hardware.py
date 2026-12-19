@@ -50,14 +50,21 @@ class Controller:
         if actual != value:
             raise ValueError(f"{sid}号写入地址{address}未读回确认：{actual} != {value}")
 
-    def arm(self):
+    def arm(self, *, preserve_hold=False):
         raw = self.read_raw()
         self.calibration.check_raw(raw)
+        ids = list(range(1, 6))
+        if preserve_hold:
+            # 已上力的轴保留带载支撑偏置，不用反馈值覆盖其目标。
+            states = {sid: checked_read(self.bus, sid, 40, 1) for sid in ids}
+            if any(value not in (0, 1) for value in states.values()):
+                raise ValueError("未知扭矩状态")
+            ids = [sid for sid in ids if not states[sid]]
         # Stage present position before enabling any axis; never power into a stale target.
-        for sid in range(1,6):
+        for sid in ids:
             self._write(sid,42,int(raw[sid-1]),2)
         try:
-            for sid in range(1,6):
+            for sid in ids:
                 self._write(sid,40,1,1)
                 self.enabled_ids.append(sid)
         except (ValueError,OSError):
