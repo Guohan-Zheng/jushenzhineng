@@ -50,7 +50,6 @@ def main(*, segmented=False):
         if np.any(np.ptp(samples, axis=0)>3):
             raise ValueError("初始位置不稳定")
         raw = samples[-1]
-        c.check_raw(raw)
         start = int(raw[i])
         if checked_read(ctl.bus, sid, 18, 1) != 0:
             raise ValueError("Phase非0，不能使用默认方向")
@@ -59,8 +58,9 @@ def main(*, segmented=False):
         torque = checked_read(ctl.bus, sid, 40, 1)
         if torque not in (0, 1) or (args.execute and (segmented or args.pi) and not torque):
             raise ValueError("该模式要求关节已上力")
-        previous = checked_read(ctl.bus, sid, 42, 2) if torque else start
-        move = SmoothMove(c, raw, sid, goal, previous, low, high, args.duration)
+        hw = tuple(checked_read(ctl.bus, sid, addr, 2) for addr in (9, 11))
+        previous = checked_read(ctl.bus, sid, 42, 2) if torque else min(high, max(low, start))
+        move = SmoothMove(c, raw, sid, goal, previous, low, high, args.duration, recovery_hw=hw)
         record.update(status="planned", initial_raw=raw.tolist(), start_raw=start, goal_raw=goal,
                       duration_s=move.duration, initial_command=previous, bias=move.bias,
                       nominal_delta_degrees=(goal-start)*c.degrees_per_unit, allowed_raw=[low,high])
@@ -70,7 +70,7 @@ def main(*, segmented=False):
             record.update(status="executing", torque_enabled_by_script=not torque)
             save_json(path, record)
             if not torque:
-                packet_position(ctl, sid, start)
+                packet_position(ctl, sid, previous)
                 ctl._write(sid, 40, 1, 1)
             execute_move(ctl, move, record)
             record["status"] = "reached"

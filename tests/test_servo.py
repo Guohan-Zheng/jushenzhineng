@@ -66,3 +66,23 @@ class ServoTests(unittest.TestCase):
             servo.goal_for(324, 15, "ccw", 300/1024, 323, 952)
         with self.assertRaises(ValueError):
             servo.SmoothMove(self.c, self.c.zeros, 6, 700, 690, 0, 1023, 5)
+
+    def test_recovery(self):
+        raw = np.array([447,332,638,439,860,685])
+        def plan(goal, hw=(0,1023)):
+            return servo.SmoothMove(self.c, raw, 3, goal, 637, 41, 637, 5, recovery_hw=hw)
+        move = plan(570)
+        self.assertLessEqual(move.step(.1,.1,638),637)
+        raw[2] = 637
+        plan(569).check_pose(self.c, np.array([447,332,638,439,860,685]))
+        raw[2] = 638
+        with self.assertRaises(ValueError):
+            plan(640)
+        with self.assertRaises(ValueError):
+            plan(570,(0,637))
+        raw[2] = 639
+        with self.assertRaises(ValueError):
+            plan(570)
+        raw[2], raw[1] = 638,273
+        with self.assertRaises(ValueError):
+            plan(570)

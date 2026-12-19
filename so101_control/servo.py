@@ -91,14 +91,19 @@ def gravity_model(cal, raw, index, bias):
 
 class SmoothMove:
     """固定物理终点，每次动作独立初始化速度、保持偏置和积分。"""
-    def __init__(self, cal, raw, sid, goal, previous, low, high, duration):
+    def __init__(self, cal, raw, sid, goal, previous, low, high, duration, *, recovery_hw=None):
         if sid not in range(1, 6):
             raise ValueError("只支持1~5号旋转关节")
-        cal.check_raw(raw)
+        self.recovery_hw = recovery_hw
+        self.low, self.high = low, high
         self.sid = sid
         self.raw = np.array(raw, dtype=int)
         self.start = int(raw[sid-1])
         self.goal = goal
+        self.check_pose(cal, raw)
+        target = self.raw.copy()
+        target[sid-1] = goal
+        cal.check_raw(target)
         self.command = previous
         self.bias = previous - self.start
         self.direction = 1 if goal > self.start else -1
@@ -106,13 +111,32 @@ class SmoothMove:
         self.max_lag = 20 if sid == 3 else 12
         if abs(self.bias) > self.max_lag:
             raise ValueError("原保持指令与当前位置偏差过大")
-        if not all(low <= v <= high for v in (previous, self.start, goal)):
+        if not all(low <= v <= high for v in (previous, goal)):
             raise ValueError("关节起点、保持指令或目标超出可用范围")
         self.low, self.high = low, high
         self.duration = max(duration, abs(goal-self.start)*15/51)
-        self.ff = gravity_model(cal, raw, sid-1, self.bias)
+        model_raw = self.raw.copy()
+        model_raw[sid-1] = np.clip(self.start, low, high)
+        model = gravity_model(cal, model_raw, sid-1, self.bias)
+        self.ff = lambda x: model(np.clip(x, low, high))
         self.velocity = self.integral = 0.
         self.last = self.start
+
+    def check_pose(self, cal, raw):
+        # 只允许当前轴从软件边界外一刻度向内恢复，保留真实反馈。
+        i = self.sid-1
+        x = raw[i]
+        if self.low <= x <= self.high:
+            cal.check_raw(raw)
+            return
+        edge = min(self.high, max(self.low, x))
+        if (self.recovery_hw is None or abs(x-edge) > 1
+                or not self.recovery_hw[0] <= x <= self.recovery_hw[1]
+                or (self.goal-self.start)*(x-edge) >= 0):
+            raise ValueError("关节越界，不满足向内恢复条件")
+        pose = raw.copy()
+        pose[i] = edge
+        cal.check_raw(pose)
 
     def step(self, elapsed, dt, actual):
         if not 0 < dt < .5:
@@ -158,7 +182,7 @@ def execute_move(ctl, move, record, *, monitor_arm=False):
         while True:
             time.sleep(CONTROL_PERIOD)
             raw = ctl.read_raw()
-            ctl.calibration.check_raw(raw)
+            move.check_pose(ctl.calibration, raw)
             if np.max(np.abs(np.delete(raw-move.raw, i))) > 4:
                 raise ValueError("其他关节发生偏移")
             for motor in (range(1, 6) if monitor_arm else (sid,)):
@@ -169,6 +193,8 @@ def execute_move(ctl, move, record, *, monitor_arm=False):
             elapsed = now-start
             actual = int(raw[i])
             advance = (actual-move.start)*move.direction
+            if not move.low <= actual <= move.high and (best > 0 or elapsed > 3):
+                raise ValueError("再次越界或回程超时")
             if advance < best-3 or (actual-move.goal)*move.direction > 3:
                 raise ValueError("反向移动或越过目标")
             if advance > best or abs(move.command-actual) <= (6 if sid==3 else 3):
