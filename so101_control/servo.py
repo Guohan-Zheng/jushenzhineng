@@ -206,3 +206,119 @@ def execute_move(ctl, move, record, *, monitor_arm=False):
                 record["hold_error"] = str(exc)
                 print("保持失败", exc)
         raise
+
+
+def execute_synchronized_move(ctl, moves, record, *, monitor_arm=True):
+    """同时执行同一时长的多个 SmoothMove，共用时间轴但各轴保留独立反馈闭环。
+
+    多个轴使用同一个五次时间曲线起步、减速和停止。每个轴仍单独检查跟踪误差、
+    方向、越界、扭矩、温度和进度；任一轴不安全时立即停止发送并尝试恢复各轴
+    的带载保持。调用者负责事先上力并确认起始姿态。
+    """
+    if not moves:
+        return
+    ids = [move.sid for move in moves]
+    if len(set(ids)) != len(ids) or any(sid not in range(1, 6) for sid in ids):
+        raise ValueError("同步运动的关节编号重复或不受支持")
+    duration = moves[0].duration
+    if any(abs(move.duration - duration) > 1e-9 for move in moves):
+        raise ValueError("同步运动的关节时长必须相同")
+    raw0 = np.asarray(moves[0].raw, dtype=int)
+    if any(not np.array_equal(np.asarray(move.raw, dtype=int), raw0) for move in moves):
+        raise ValueError("同步运动的起始姿态不一致")
+
+    active = set(ids)
+    best = {sid: 0 for sid in ids}
+    started = time.monotonic()
+    # 有预载保持偏置的轴在起步前可能暂时离原保持目标较远。此时先等新指令
+    # 真正开始变化，再启动该轴的“无进展”计时，避免慢速同步起步被误判停滞。
+    motion_started = {}
+    progress = {}
+    for move in moves:
+        sid = move.sid
+        tolerance = 6 if sid == 3 else 3
+        ready = abs(move.command - int(move.start)) <= tolerance
+        motion_started[sid] = ready
+        progress[sid] = started if ready else None
+    sent = False
+    stable = 0
+    start = last = started
+    try:
+        while True:
+            time.sleep(CONTROL_PERIOD)
+            raw = ctl.read_raw()
+            ctl.calibration.check_raw(raw)
+            for i in range(5):
+                if i + 1 not in active and abs(int(raw[i]) - int(raw0[i])) > 4:
+                    raise ValueError(f"{i+1}号非运动关节发生偏移")
+            for motor in (range(1, 6) if monitor_arm else ids):
+                if checked_read(ctl.bus, motor, 40, 1) != 1:
+                    raise ValueError(f"{motor}号关节意外卸力")
+            for move in moves:
+                health(ctl, move.sid)
+
+            now = time.monotonic()
+            elapsed = now - start
+            if elapsed > duration + 6:
+                raise ValueError("同步运动超时")
+            outputs = {}
+            for move in moves:
+                sid = move.sid
+                actual = int(raw[sid - 1])
+                advance = (actual - move.start) * move.direction
+                if advance < best[sid] - 3 or (actual - move.goal) * move.direction > 3:
+                    raise ValueError(f"{sid}号反向移动或越过目标")
+                outputs[sid] = move.step(elapsed, now - last, actual)
+                tolerance = 6 if sid == 3 else 3
+                if not motion_started[sid] and (outputs[sid] != move.command or advance > best[sid]):
+                    motion_started[sid] = True
+                    progress[sid] = now
+                if advance > best[sid] or abs(move.command - actual) <= tolerance:
+                    progress[sid] = now
+                best[sid] = max(best[sid], advance)
+                if (motion_started[sid] and progress[sid] is not None and
+                        now - progress[sid] > 3 and abs(actual - move.goal) > 2):
+                    raise ValueError(f"{sid}号持续无进展")
+            last = now
+            record["samples"].append(dict(
+                elapsed_s=round(elapsed, 4), raw=raw.tolist(),
+                commands={str(sid): outputs[sid] for sid in ids},
+                integrals={str(move.sid): move.integral for move in moves}))
+
+            changed = False
+            for move in moves:
+                command = outputs[move.sid]
+                if command != move.command:
+                    sent = True
+                    packet_position(ctl, move.sid, command)
+                    move.command = command
+                    changed = True
+            if changed:
+                stable = 0
+            elif elapsed >= duration and all(
+                    abs(int(raw[m.sid - 1]) - m.goal) <= 2 and
+                    (int(raw[m.sid - 1]) - m.start) * m.direction > 0 for m in moves):
+                stable += 1
+                if stable >= 12 and all(
+                        np.ptp([sample["raw"][m.sid - 1]
+                                for sample in record["samples"][-12:]]) <= 1 for m in moves):
+                    return
+            else:
+                stable = 0
+    except (Exception, KeyboardInterrupt):
+        holds = {}
+        if sent:
+            for move in moves:
+                try:
+                    actual = checked_read(ctl.bus, move.sid, 56, 2)
+                    hold = actual + move.bias
+                    if not move.low <= hold <= move.high:
+                        raise ValueError("保持位置超出限位")
+                    packet_position(ctl, move.sid, hold)
+                    holds[str(move.sid)] = hold
+                except (OSError, ValueError) as exc:
+                    record.setdefault("hold_errors", {})[str(move.sid)] = str(exc)
+                    print("保持失败", exc)
+        if holds:
+            record["stop_hold"] = holds
+        raise

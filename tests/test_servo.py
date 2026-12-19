@@ -66,3 +66,76 @@ class ServoTests(unittest.TestCase):
             servo.goal_for(324, 15, "ccw", 300/1024, 323, 952)
         with self.assertRaises(ValueError):
             servo.SmoothMove(self.c, self.c.zeros, 6, 700, 690, 0, 1023, 5)
+
+
+class _FakeClock:
+    def __init__(self):
+        self.now = 0.
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.now += seconds
+
+
+class SynchronizedServoTests(unittest.TestCase):
+    def setUp(self):
+        self.c = load_calibration()
+        self.targets = {2: 654, 4: 257, 3: 297}
+
+    def simulate(self, stuck=None):
+        start = self.c.zeros.astype(int).copy()
+        raw = start.copy()
+        moves = [servo.SmoothMove(self.c, start, sid, goal, start[sid-1], 0, 1023, 10.)
+                 for sid, goal in self.targets.items()]
+        clock = _FakeClock()
+        sends = []
+
+        def send(controller, motor, target):
+            sends.append((round(clock.now, 3), motor, int(target)))
+            if motor != stuck:
+                raw[motor-1] = target
+
+        def register(bus, motor, address, size):
+            return {40: 1, 62: 70, 63: 15, 56: int(raw[motor-1])}[address]
+
+        ctl = Mock(calibration=self.c)
+        ctl.bus = object()
+        ctl.read_raw.side_effect = lambda: raw.copy()
+        record = {"samples": []}
+        with patch.object(servo, "time", clock), \
+             patch.object(servo, "packet_position", send), \
+             patch.object(servo, "checked_read", register):
+            if stuck is None:
+                servo.execute_synchronized_move(ctl, moves, record, monitor_arm=True)
+            else:
+                with self.assertRaisesRegex(ValueError, f"{stuck}号持续无进展"):
+                    servo.execute_synchronized_move(ctl, moves, record, monitor_arm=True)
+        return raw, sends, record, moves
+
+    def test_three_joints_move_together(self):
+        raw, sends, record, moves = self.simulate()
+        self.assertTrue(all(move.duration == 10. for move in moves))
+        for sid, goal in self.targets.items():
+            self.assertEqual(int(raw[sid-1]), goal)
+        by_time = {}
+        for when, sid, target in sends:
+            by_time.setdefault(when, set()).add(sid)
+        self.assertIn({2, 4, 3}, list(by_time.values()))
+        intervals = {}
+        for sid in self.targets:
+            times = [when for when, motor, _ in sends if motor == sid]
+            self.assertGreater(len(times), 10)
+            intervals[sid] = (min(times), max(times))
+        self.assertLess(max(first for first, _ in intervals.values()),
+                        min(last for _, last in intervals.values()))
+        self.assertTrue(all(set(sample["commands"]) == {"2", "4", "3"}
+                            for sample in record["samples"]))
+
+    def test_one_stuck_axis_stops_and_holds_all(self):
+        raw, sends, record, moves = self.simulate(stuck=3)
+        self.assertIn("stop_hold", record)
+        self.assertEqual(set(record["stop_hold"]), {"2", "4", "3"})
+        self.assertNotIn("hold_errors", record)
+        self.assertEqual(int(raw[2]), moves[2].start)
