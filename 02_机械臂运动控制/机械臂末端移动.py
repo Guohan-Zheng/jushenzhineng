@@ -1,4 +1,4 @@
-"""单次终点IK，逐关节带载平滑运动。默认只读，--execute 才执行，尖端不保证直线。"""
+"""单次终点IK，默认逐关节，--sync 同步平滑运动。默认只读，--execute 才执行，尖端不保证直线。"""
 import sys
 from pathlib import Path
 
@@ -85,19 +85,36 @@ def run(ctl, kin, args, record):
                   target_fk_mm=(target*1000).tolist(), requested_delta_mm=((target-start)*1000).tolist())
     goal, order, offsets = plan_endpoint(kin, raw, target)
     record.update(goal_raw=goal.tolist(), order=order, step_offsets_mm=offsets, steps=[])
-    print("逐关节运动，中途可能侧移或回落。起点", raw.tolist(), flush=True)
+    moves = []
+    if args.sync:
+        record.pop("step_offsets_mm")
+    print("同步运动" if args.sync else "逐关节运动", "中途可能侧移或回落。起点", raw.tolist(), flush=True)
     for sid, offset in zip(order, offsets):
-        prepare_joint(ctl, raw, sid, goal, args.execute)
+        moves.append(prepare_joint(ctl, raw, sid, goal, args.execute))
         i = sid-1
         angle = (goal[i]-raw[i])*c.degrees_per_unit
         print(f"{sid}号 {raw[i]} → {goal[i]}，{'顺' if angle>0 else '逆'}时针{abs(angle):.2f}°，"
-              f"预计累计XYZ位移 {np.round(offset,2).tolist()} mm", flush=True)
+              + ("" if args.sync else f"预计累计XYZ位移 {np.round(offset,2).tolist()} mm"), flush=True)
+    if args.sync and moves:
+        duration = max(m.duration for m in moves)
+        for move in moves:
+            move.duration = duration
+        record["duration_s"] = duration
+        print(f"共用时长 {duration:.2f} 秒")
     if not args.execute:
         record["status"] = "planned"
         return
 
+    if args.sync and moves:
+        step = dict(ids=order, duration_s=duration, samples=[])
+        record["steps"].append(step)
+        servo.execute_synchronized_move(ctl, moves, step)
+        settled = ctl.wait_stable()
+        step["settled_raw"] = settled.tolist()
+        if any(abs(settled[i]-goal[i]) > (2 if i+1 in order else 4) for i in range(5)):
+            raise ValueError("同步运动后关节超差")
     expected = raw.copy()
-    for sid in order:
+    for sid in ([] if args.sync else order):
         current = ctl.read_raw()
         if np.max(np.abs(current[:5]-expected[:5])) > 4:
             raise ValueError("实际姿态偏离计划，停止后续关节")
@@ -132,6 +149,7 @@ def main():
     dest = parser.add_mutually_exclusive_group(required=True)
     dest.add_argument("--mm", type=float)
     dest.add_argument("--target-mm", type=float, nargs=3, help="绝对模型XYZ毫米坐标")
+    parser.add_argument("--sync", action="store_true", help="多轴同步，共用运动时长")
     parser.add_argument("--execute", action="store_true")
     parser.add_argument("--final-only", action="store_true", help="兼容旧命令，默认已采用终点模式")
     parser.add_argument("--port", default="COM3")
@@ -145,7 +163,7 @@ def main():
     LOG_DIR.mkdir(parents=True, exist_ok=True)
     name = datetime.now(timezone(timedelta(hours=8))).strftime("%Y%m%d_%H%M%S_%f")
     path = LOG_DIR/f"motion_{args.axis}_{name}.json"
-    record = dict(started_at=stamp(), mode="sequential_smooth", execute_requested=args.execute,
+    record = dict(started_at=stamp(), mode="synchronized_smooth" if args.sync else "sequential_smooth", execute_requested=args.execute,
                   calibration_sources=c.sources, external_distance_verified=False, status="preparing")
     ctl = Controller(c, args.port)
     try:
